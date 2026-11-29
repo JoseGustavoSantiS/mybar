@@ -34,6 +34,12 @@ public class Conta {
 
     private boolean aberta = true;
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorIngresso;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorGorjeta;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "garcom_id")
     private Usuario garcom;
@@ -93,4 +99,29 @@ public class Conta {
                 .map(ItemConta::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    public BigDecimal getValorIngresso() {
+        return valorIngresso == null ? BigDecimal.ZERO : valorIngresso;
+    }
+    public void setValorIngresso(BigDecimal valorIngresso) { this.valorIngresso = valorIngresso; }
+
+    public BigDecimal getValorGorjeta() {
+        return valorGorjeta == null ? BigDecimal.ZERO : valorGorjeta;
+    }
+    public void setValorGorjeta(BigDecimal valorGorjeta) { this.valorGorjeta = valorGorjeta; }
+
+    public BigDecimal getValorTotal() {
+        return getTotalItens().add(getValorIngresso()).add(getValorGorjeta());
+    }
+
+    public BigDecimal getTotalPago() {
+        return pagamentos.stream()
+                .map(Pagamento::getValor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getSaldo() {
+        return getValorTotal().subtract(getTotalPago());
+    }
+
 }

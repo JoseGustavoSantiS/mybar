@@ -52,7 +52,10 @@
                     <td th:text="${c.celular}"></td>
                     <td th:text="${c.numero}"></td>
                     <td th:text="${c.aberta ? 'Sim' : 'Não'}"></td>
-                    <td><a th:href="@{/contas/{id}/itens(id=${c.id})}">Lançar Item</a></td>
+                    <td>
+                        <a th:href="@{/contas/{id}/itens(id=${c.id})}">Lançar Item</a> |
+                        <a th:href="@{/contas/{id}/pagamentos(id=${c.id})}">Fechar Conta</a>
+                    </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(contas)}">
                     <td colspan="6">Nenhuma conta encontrada.</td>

@@ -1,14 +1,17 @@
 package com.mybar.mybar.controller;
 
-import org.springframework.web.bind.annotation.PathVariable;
 import com.mybar.mybar.model.Conta;
+import com.mybar.mybar.model.FormaPagamento;
 import com.mybar.mybar.service.ContaService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.math.BigDecimal;
 
 @Controller
 public class ContaController {
@@ -24,7 +27,8 @@ public class ContaController {
         return "redirect:/contas";
     }
 
-    // Tela de Registro de Contas
+    // ---------- Registro de Contas ----------
+
     @GetMapping("/contas")
     public String listar(@RequestParam(required = false) Integer numero,
                          @RequestParam(required = false) String cpf,
@@ -39,7 +43,8 @@ public class ContaController {
         return "contas";
     }
 
-    // Tela de Edição de Conta (nova conta)
+    // ---------- Nova Conta ----------
+
     @GetMapping("/contas/nova")
     public String nova(Model model) {
         model.addAttribute("conta", new Conta());
@@ -60,7 +65,9 @@ public class ContaController {
             return "conta-form";
         }
     }
-        // Tela de Registro de Itens em Conta
+
+    // ---------- Itens da conta ----------
+
     @GetMapping("/contas/{id}/itens")
     public String itens(@PathVariable Long id, Model model) {
         carregarTelaItens(id, model);
@@ -103,5 +110,71 @@ public class ContaController {
     private void carregarTelaItens(Long id, Model model) {
         model.addAttribute("conta", contaService.buscarPorId(id));
         model.addAttribute("cardapio", contaService.listarCardapio());
+    }
+
+    // ---------- Pagamentos e fechamento ----------
+
+    @GetMapping("/contas/{id}/pagamentos")
+    public String pagamentos(@PathVariable Long id, Model model) {
+        carregarTelaPagamentos(id, model);
+        return "conta-pagamentos";
+    }
+
+    @PostMapping("/contas/{id}/pagamentos")
+    public String pagar(@PathVariable Long id,
+                        @RequestParam FormaPagamento forma,
+                        @RequestParam BigDecimal valor,
+                        @RequestParam Long garcomId,
+                        @RequestParam String senhaGarcom,
+                        Model model) {
+        try {
+            contaService.registrarPagamento(id, forma, valor, garcomId, senhaGarcom);
+            return "redirect:/contas/" + id + "/pagamentos";
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            carregarTelaPagamentos(id, model);
+            model.addAttribute("erro", e.getMessage());
+            return "conta-pagamentos";
+        }
+    }
+
+    @PostMapping("/contas/{id}/pagamentos/{pagamentoId}/excluir")
+    public String excluirPagamento(@PathVariable Long id,
+                                   @PathVariable Long pagamentoId,
+                                   @RequestParam Long adminId,
+                                   @RequestParam String senhaAdmin,
+                                   Model model) {
+        try {
+            contaService.removerPagamento(id, pagamentoId, adminId, senhaAdmin);
+            return "redirect:/contas/" + id + "/pagamentos";
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            carregarTelaPagamentos(id, model);
+            model.addAttribute("erro", e.getMessage());
+            return "conta-pagamentos";
+        }
+    }
+
+    @PostMapping("/contas/{id}/fechar")
+    public String fechar(@PathVariable Long id, Model model) {
+        try {
+            contaService.concluirFechamento(id);
+            return "redirect:/contas";
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            carregarTelaPagamentos(id, model);
+            model.addAttribute("erro", e.getMessage());
+            return "conta-pagamentos";
+        }
+    }
+
+    // Recalcula ingresso e gorjeta; se faltar a configuração do ingresso, mostra o erro na tela
+    private void carregarTelaPagamentos(Long id, Model model) {
+        Conta conta;
+        try {
+            conta = contaService.prepararFechamento(id);
+        } catch (IllegalStateException e) {
+            conta = contaService.buscarPorId(id);
+            model.addAttribute("erro", e.getMessage());
+        }
+        model.addAttribute("conta", conta);
+        model.addAttribute("formas", FormaPagamento.values());
     }
 }

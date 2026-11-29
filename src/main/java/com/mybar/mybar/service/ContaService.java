@@ -1,13 +1,14 @@
 package com.mybar.mybar.service;
 
-import java.util.List;
 import com.mybar.mybar.model.*;
 import com.mybar.mybar.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class ContaService {
@@ -15,13 +16,16 @@ public class ContaService {
     private final ContaRepository contaRepository;
     private final UsuarioRepository usuarioRepository;
     private final ItemCardapioRepository itemCardapioRepository;
+    private final ConfiguracaoRepository configuracaoRepository;
 
     public ContaService(ContaRepository contaRepository,
                         UsuarioRepository usuarioRepository,
-                        ItemCardapioRepository itemCardapioRepository) {
+                        ItemCardapioRepository itemCardapioRepository,
+                        ConfiguracaoRepository configuracaoRepository) {
         this.contaRepository = contaRepository;
         this.usuarioRepository = usuarioRepository;
         this.itemCardapioRepository = itemCardapioRepository;
+        this.configuracaoRepository = configuracaoRepository;
     }
 
     // ---------- Métodos auxiliares ----------
@@ -53,6 +57,25 @@ public class ContaService {
             throw new IllegalStateException("A conta está fechada.");
         }
         return conta;
+    }
+
+    // ---------- Consultas ----------
+
+    public List<Conta> pesquisar(Integer numero, String cpf, String nome, Boolean aberta) {
+        return contaRepository.pesquisar(
+                numero,
+                cpf == null ? "" : cpf.trim(),
+                nome == null ? "" : nome.trim(),
+                aberta);
+    }
+
+    public Conta buscarPorId(Long id) {
+        return contaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
+    }
+
+    public List<ItemCardapio> listarCardapio() {
+        return itemCardapioRepository.findAll();
     }
 
     // ---------- UC1: Gestão de Contas ----------
@@ -132,20 +155,73 @@ public class ContaService {
         conta.adicionarPagamento(pagamento);
         return contaRepository.save(conta);
     }
-        // Tela de pesquisa de contas
-    public List<Conta> pesquisar(Integer numero, String cpf, String nome, Boolean aberta) {
-        return contaRepository.pesquisar(
-                numero,
-                cpf == null ? "" : cpf.trim(),
-                nome == null ? "" : nome.trim(),
-                aberta);
-    }
-        public Conta buscarPorId(Long id) {
-        return contaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
+
+    // Excluir pagamento (só com autorização de administrador)
+    @Transactional
+    public Conta removerPagamento(Long contaId, Long pagamentoId,
+                                  Long adminId, String senhaAdmin) {
+        verificarAdministrador(adminId, senhaAdmin);
+        Conta conta = buscarContaAberta(contaId);
+
+        boolean removido = conta.getPagamentos()
+                .removeIf(p -> p.getId().equals(pagamentoId));
+        if (!removido) {
+            throw new IllegalArgumentException("Pagamento não encontrado nesta conta.");
+        }
+        return contaRepository.save(conta);
     }
 
-    public List<ItemCardapio> listarCardapio() {
-        return itemCardapioRepository.findAll();
+    // ---------- Fechamento de Conta ----------
+
+    // Ingresso (valor da configuração para o sexo do cliente) e
+    // gorjeta (percentual do tipo de cada item, somada num valor só)
+    private void recalcularFechamento(Conta conta) {
+        Configuracao config = configuracaoRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Configure o valor do ingresso antes de fechar contas."));
+
+        BigDecimal ingresso = conta.getSexo() == Sexo.MASCULINO
+                ? config.getIngressoMasculino()
+                : config.getIngressoFeminino();
+
+        BigDecimal gorjeta = BigDecimal.ZERO;
+        for (ItemConta ic : conta.getItens()) {
+            TipoItem tipo = ic.getItem().getTipo();
+            if (tipo != null && tipo.getGorjeta() != null) {
+                BigDecimal parcela = ic.getSubtotal()
+                        .multiply(tipo.getGorjeta())
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                gorjeta = gorjeta.add(parcela);
+            }
+        }
+
+        conta.setValorIngresso(ingresso);
+        conta.setValorGorjeta(gorjeta);
+    }
+
+    // Abre a Tela de Fechamento: recalcula ingresso e gorjeta da conta aberta
+    @Transactional
+    public Conta prepararFechamento(Long contaId) {
+        Conta conta = buscarPorId(contaId);
+        if (conta.isAberta()) {
+            recalcularFechamento(conta);
+            contaRepository.save(conta);
+        }
+        return conta;
+    }
+
+    // Concluir Fechamento: os pagamentos precisam bater com o valor total
+    @Transactional
+    public Conta concluirFechamento(Long contaId) {
+        Conta conta = buscarContaAberta(contaId);
+        recalcularFechamento(conta);
+
+        if (conta.getTotalPago().compareTo(conta.getValorTotal()) != 0) {
+            throw new IllegalStateException("A soma dos pagamentos (R$ " + conta.getTotalPago()
+                    + ") não confere com o valor total da conta (R$ " + conta.getValorTotal() + ").");
+        }
+
+        conta.setAberta(false);
+        return contaRepository.save(conta);
     }
 }
