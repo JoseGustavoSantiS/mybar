@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MyBar - Edição de Conta</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; max-width: 480px; }
+        label { display: block; margin-top: 12px; }
+        input, select { padding: 5px; width: 100%; box-sizing: border-box; }
+        input[readonly], select[disabled] { background: #f0f0f0; }
+        .btn { margin-top: 16px; padding: 6px 12px; background: #2d6cdf; color: #fff; border: 0; cursor: pointer; text-decoration: none; display: inline-block; }
+        .erro { background: #fde2e2; color: #a00; padding: 8px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <h1 th:text="${somenteLeitura ? 'Visualizar Conta' : 'Alterar Conta'}"></h1>
+
+    <div class="erro" th:if="${erro}" th:text="${erro}"></div>
+
+    <form method="post" th:action="@{/contas/{id}/editar(id=${conta.id})}">
+        <label>CPF (não pode ser alterado)
+            <input type="text" th:value="${conta.cpf}" readonly>
+        </label>
+        <label>Data e hora de abertura
+            <input type="text" th:value="${conta.dataHoraAberturaFormatada}" readonly>
+        </label>
+        <label>Nome*
+            <input type="text" name="nome" th:value="${conta.nome}" th:readonly="${somenteLeitura}" required>
+        </label>
+        <label>Celular
+            <input type="text" name="celular" th:value="${conta.celular}" th:readonly="${somenteLeitura}">
+        </label>
+        <label>Sexo*
+            <select name="sexo" th:disabled="${somenteLeitura}">
+                <option value="MASCULINO" th:selected="${conta.sexo.name() == 'MASCULINO'}">Masculino</option>
+                <option value="FEMININO" th:selected="${conta.sexo.name() == 'FEMININO'}">Feminino</option>
+            </select>
+        </label>
+        <label>Número da Conta*
+            <input type="number" name="numero" min="1" max="9999" th:value="${conta.numero}"
+                   th:readonly="${somenteLeitura}" required>
+        </label>
+
+        <button class="btn" type="submit" th:unless="${somenteLeitura}">Salvar</button>
+        <a class="btn" href="/contas">Voltar</a>
+    </form>
+</body>
+</html>

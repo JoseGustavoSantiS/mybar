@@ -1,5 +1,7 @@
 package com.mybar.mybar.controller;
 
+import com.mybar.mybar.model.Sexo;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.mybar.mybar.model.Conta;
 import com.mybar.mybar.model.FormaPagamento;
 import com.mybar.mybar.service.ContaService;
@@ -176,5 +178,48 @@ public class ContaController {
         }
         model.addAttribute("conta", conta);
         model.addAttribute("formas", FormaPagamento.values());
+    }
+
+        // ---------- Visualizar, alterar e excluir conta ----------
+
+    @GetMapping("/contas/{id}")
+    public String visualizar(@PathVariable Long id, Model model) {
+        model.addAttribute("conta", contaService.buscarPorId(id));
+        model.addAttribute("somenteLeitura", true);
+        return "conta-edicao";
+    }
+
+    @GetMapping("/contas/{id}/editar")
+    public String editar(@PathVariable Long id, Model model) {
+        Conta conta = contaService.buscarPorId(id);
+        model.addAttribute("conta", conta);
+        model.addAttribute("somenteLeitura", !conta.isAberta());
+        return "conta-edicao";
+    }
+
+    @PostMapping("/contas/{id}/editar")
+    public String atualizar(@PathVariable Long id,
+                            @RequestParam Integer numero,
+                            @RequestParam String nome,
+                            @RequestParam(required = false) String celular,
+                            @RequestParam Sexo sexo,
+                            RedirectAttributes redirect) {
+        try {
+            contaService.atualizarConta(id, numero, nome, celular, sexo);
+            return "redirect:/contas";
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+            return "redirect:/contas/" + id + "/editar";
+        }
+    }
+
+    @PostMapping("/contas/{id}/excluir")
+    public String excluir(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            contaService.excluirConta(id);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/contas";
     }
 }

@@ -1,5 +1,6 @@
 package com.mybar.mybar.service;
 
+import com.mybar.mybar.util.CpfUtil;
 import com.mybar.mybar.model.*;
 import com.mybar.mybar.repository.*;
 import org.springframework.stereotype.Service;
@@ -81,9 +82,15 @@ public class ContaService {
     // ---------- UC1: Gestão de Contas ----------
 
     // Nova Conta
+        // Nova Conta
     @Transactional
     public Conta abrirConta(Conta conta, Long garcomId, String senhaGarcom) {
         Usuario garcom = verificarGarcom(garcomId, senhaGarcom);
+
+        if (!CpfUtil.valido(conta.getCpf())) {
+            throw new IllegalArgumentException("CPF inválido.");
+        }
+        conta.setCpf(CpfUtil.formatar(conta.getCpf()));
 
         if (contaRepository.existsByCpfAndAbertaTrue(conta.getCpf())) {
             throw new IllegalStateException("Já existe uma conta aberta para este CPF.");
@@ -223,5 +230,53 @@ public class ContaService {
 
         conta.setAberta(false);
         return contaRepository.save(conta);
+    }
+
+        // Alteração de conta (CPF não muda)
+    @Transactional
+    public Conta atualizarConta(Long id, Integer novoNumero, String nome,
+                                String celular, Sexo sexo) {
+        Conta conta = buscarContaAberta(id);
+
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Informe o nome do cliente.");
+        }
+        if (sexo == null) {
+            throw new IllegalArgumentException("Informe o sexo do cliente.");
+        }
+        if (novoNumero == null || novoNumero < 1 || novoNumero > 9999) {
+            throw new IllegalArgumentException("O número da conta deve ter até 4 dígitos.");
+        }
+
+        if (!novoNumero.equals(conta.getNumero())) {
+            if (!conta.getItens().isEmpty()) {
+                throw new IllegalStateException(
+                        "O número da conta não pode ser alterado porque já há itens lançados.");
+            }
+            if (contaRepository.existsByNumeroAndAbertaTrue(novoNumero)) {
+                throw new IllegalStateException("Este número de conta já está em uso.");
+            }
+            conta.setNumero(novoNumero);
+        }
+
+        conta.setNome(nome.trim());
+        conta.setCelular(celular == null ? null : celular.trim());
+        conta.setSexo(sexo);
+        return contaRepository.save(conta);
+    }
+
+    // Exclusão de conta: só aberta e sem nenhum pedido registrado
+    @Transactional
+    public void excluirConta(Long id) {
+        Conta conta = buscarPorId(id);
+
+        if (!conta.isAberta()) {
+            throw new IllegalStateException("Só é possível excluir contas abertas.");
+        }
+        if (!conta.getItens().isEmpty()) {
+            throw new IllegalStateException(
+                    "Não é possível excluir: a conta já tem pedidos registrados.");
+        }
+        contaRepository.delete(conta);
     }
 }

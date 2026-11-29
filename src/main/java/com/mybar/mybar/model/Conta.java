@@ -124,4 +124,9 @@ public class Conta {
         return getValorTotal().subtract(getTotalPago());
     }
 
+    public String getDataHoraAberturaFormatada() {
+        return dataHoraAbertura == null ? "-"
+                : dataHoraAbertura.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
 }
