@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MyBar - Contas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; }
+        label { display: inline-block; margin-right: 12px; }
+        input, select { padding: 4px; }
+        table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+        th { background: #eee; }
+        .btn { padding: 5px 10px; background: #2d6cdf; color: #fff; text-decoration: none; border: 0; cursor: pointer; }
+        .tabela { overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Registro de Contas</h1>
+
+    <form method="get" action="/contas">
+        <label>Número <input type="number" name="numero" th:value="${numero}"></label>
+        <label>CPF <input type="text" name="cpf" th:value="${cpf}"></label>
+        <label>Nome <input type="text" name="nome" th:value="${nome}"></label>
+        <label>Aberta?
+            <select name="aberta">
+                <option value="" th:selected="${aberta == null}">Todas</option>
+                <option value="true" th:selected="${aberta != null and aberta}">Sim</option>
+                <option value="false" th:selected="${aberta != null and !aberta}">Não</option>
+            </select>
+        </label>
+        <button class="btn" type="submit">Pesquisar</button>
+        <a class="btn" href="/contas/nova">Nova Conta</a>
+    </form>
+
+    <div class="tabela">
+        <table>
+            <thead>
+                <tr>
+                    <th>CPF</th>
+                    <th>Nome</th>
+                    <th>Celular</th>
+                    <th>Número</th>
+                    <th>Aberta?</th>
+                    <th>Comandos</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c : ${contas}">
+                    <td th:text="${c.cpf}"></td>
+                    <td th:text="${c.nome}"></td>
+                    <td th:text="${c.celular}"></td>
+                    <td th:text="${c.numero}"></td>
+                    <td th:text="${c.aberta ? 'Sim' : 'Não'}"></td>
+                    <td><a th:href="@{/contas/{id}/itens(id=${c.id})}">Lançar Item</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(contas)}">
+                    <td colspan="6">Nenhuma conta encontrada.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
