@@ -38,6 +38,7 @@ public class DadosDeTeste implements CommandLineRunner {
         criarUsuarios();
         criarTiposEItens();
         criarConfiguracao();
+        criarAtendente();
     }
 
     private void criarUsuarios() {
@@ -110,4 +111,19 @@ public class DadosDeTeste implements CommandLineRunner {
         item.setTipo(tipo);
         itemCardapioRepository.save(item);
     }
+
+    private void criarAtendente() {
+        boolean existe = usuarioRepository.findAll().stream()
+                .anyMatch(u -> u.getTipo() == TipoUsuario.ATENDENTE_BALCAO);
+        if (existe) {
+            return;
+        }
+        Usuario atendente = new Usuario();
+        atendente.setNome("Atendente de Balcão");
+        atendente.setTipo(TipoUsuario.ATENDENTE_BALCAO);
+        atendente.setSenha("balcao");
+        atendente = usuarioRepository.save(atendente);
+        System.out.println(">>> Atendente de balcão de teste: código " + atendente.getId() + ", senha balcao");
+    }
+
 }

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MyBar - Entregas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; }
+        label { display: inline-block; margin-right: 12px; }
+        input, select { padding: 4px; }
+        table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+        th { background: #eee; }
+        .btn { padding: 5px 10px; background: #2d6cdf; color: #fff; border: 0; cursor: pointer; text-decoration: none; display: inline-block; }
+        .erro { background: #fde2e2; color: #a00; padding: 8px; margin: 12px 0; }
+        .tabela { overflow-x: auto; }
+        form.acao { display: flex; gap: 6px; align-items: center; }
+        form.acao input { width: 80px; }
+    </style>
+</head>
+<body>
+    <h1>Controle de Entregas</h1>
+    <p><a href="/contas">Contas</a> | <a href="/cozinha">Cozinha</a></p>
+
+    <div class="erro" th:if="${erro}" th:text="${erro}"></div>
+
+    <form method="get" action="/entregas">
+        <label>Conta <input type="number" name="numero" th:value="${numero}"></label>
+        <label>Cliente <input type="text" name="cliente" th:value="${cliente}"></label>
+        <button class="btn" type="submit">Pesquisar</button>
+    </form>
+
+    <div class="tabela">
+        <table>
+            <thead>
+                <tr>
+                    <th>Conta</th>
+                    <th>Cliente</th>
+                    <th>Tipo</th>
+                    <th>Descrição</th>
+                    <th>Qtd</th>
+                    <th>Data e Hora</th>
+                    <th>Status</th>
+                    <th>Comandos</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="i : ${itens}">
+                    <td th:text="${i.conta.numero}"></td>
+                    <td th:text="${i.conta.nome}"></td>
+                    <td th:text="${i.item.tipo != null ? i.item.tipo.descricao : '-'}"></td>
+                    <td th:text="${i.item.descricao}"></td>
+                    <td th:text="${i.quantidade}"></td>
+                    <td th:text="${i.dataHoraPedidoFormatada}"></td>
+                    <td th:text="${i.status}"></td>
+                    <td>
+                        <form method="post"
+                              th:if="${i.status.name() == 'SOLICITADO' and !(i.item.tipo != null and i.item.tipo.cozinha)}"
+                              th:action="@{/entregas/{id}/receber(id=${i.id})}">
+                            <button class="btn" type="submit">Receber</button>
+                        </form>
+                        <form class="acao" method="post" th:if="${i.status.name() == 'RECEBIDO'}"
+                              th:action="@{/entregas/{id}/entregar(id=${i.id})}">
+                            <input type="number" name="garcomId" placeholder="Garçom" required>
+                            <input type="number" name="atendenteId" placeholder="Atendente" required>
+                            <input type="password" name="senhaAtendente" placeholder="Senha" required>
+                            <button class="btn" type="submit">Entregar</button>
+                        </form>
+                        <span th:if="${i.status.name() == 'ENTREGUE'}">-</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(itens)}">
+                    <td colspan="8">Nenhum pedido encontrado.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

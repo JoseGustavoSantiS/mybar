@@ -72,4 +72,10 @@ public class ItemConta {
         public BigDecimal getSubtotal() {
         return valorUnitario.multiply(BigDecimal.valueOf(quantidade));
     }
+
+    public String getDataHoraPedidoFormatada() {
+        return dataHoraPedido == null ? "-"
+                : dataHoraPedido.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
 }
