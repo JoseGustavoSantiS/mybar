@@ -1,5 +1,6 @@
 package com.mybar.mybar.repository;
 
+import java.time.LocalDateTime;
 import com.mybar.mybar.model.Conta;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +26,15 @@ public interface ContaRepository extends JpaRepository<Conta, Long> {
                           @Param("cpf") String cpf,
                           @Param("nome") String nome,
                           @Param("aberta") Boolean aberta);
+    
+    @Query("""
+            select c from Conta c
+            where c.aberta = false
+              and c.dataHoraAbertura >= :inicio
+              and c.dataHoraAbertura < :fim
+            order by c.dataHoraAbertura asc
+            """)
+    List<Conta> fechadasNoPeriodo(@Param("inicio") LocalDateTime inicio,
+                                  @Param("fim") LocalDateTime fim); 
+                                                   
 }
