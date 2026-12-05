@@ -34,9 +34,32 @@
 
         <table>
             <tr><td>Total de contas</td><td class="valor" th:text="${relatorio.totalContas()}"></td></tr>
-            <tr><td>Ticket médio</td><td class="valor" th:text="${'R$ ' + relatorio.ticketMedio()}"></td></tr>
-            <tr><td><b>Faturamento total</b></td><td class="valor"><b th:text="${'R$ ' + relatorio.faturamento()}"></b></td></tr>
+            <tr><td>Ticket médio</td>
+                <td class="valor" th:text="${'R$ ' + #numbers.formatDecimal(relatorio.ticketMedio(), 1, 'POINT', 2, 'COMMA')}"></td></tr>
+            <tr><td><b>Faturamento total</b></td>
+                <td class="valor"><b th:text="${'R$ ' + #numbers.formatDecimal(relatorio.faturamento(), 1, 'POINT', 2, 'COMMA')}"></b></td></tr>
         </table>
+
+        <h2>Detalhamento</h2>
+        <table>
+            <tr><td>Entrada (ingressos)</td>
+                <td class="valor" th:text="${'R$ ' + #numbers.formatDecimal(relatorio.entradas(), 1, 'POINT', 2, 'COMMA')}"></td></tr>
+            <tr th:each="e : ${relatorio.porTipo()}">
+                <td th:text="${e.key}"></td>
+                <td class="valor" th:text="${'R$ ' + #numbers.formatDecimal(e.value, 1, 'POINT', 2, 'COMMA')}"></td>
+            </tr>
+            <tr><td>Gorjetas</td>
+                <td class="valor" th:text="${'R$ ' + #numbers.formatDecimal(relatorio.gorjetas(), 1, 'POINT', 2, 'COMMA')}"></td></tr>
+        </table>
+
+        <h2>Forma de pagamento</h2>
+        <table>
+            <tr th:each="e : ${relatorio.porForma()}">
+                <td th:text="${e.key.descricao}"></td>
+                <td class="valor" th:text="${'R$ ' + #numbers.formatDecimal(e.value, 1, 'POINT', 2, 'COMMA')}"></td>
+            </tr>
+        </table>
+    </div>
 
         <h2>Detalhamento</h2>
         <table>
