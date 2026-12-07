@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-// PROVISÓRIO: dados de teste enquanto o cadastro do Noé não existe
+// PROVISÓRIO: dados de teste enquanto o cadastro (UC2 a UC5) não existe
 @Component
 public class DadosDeTeste implements CommandLineRunner {
 
@@ -46,20 +46,31 @@ public class DadosDeTeste implements CommandLineRunner {
             return;
         }
 
-        Usuario garcom = new Usuario();
-        garcom.setNome("João Limão");
-        garcom.setTipo(TipoUsuario.GARCOM);
-        garcom.setSenha("1234");
-        garcom = usuarioRepository.save(garcom);
-
-        Usuario admin = new Usuario();
-        admin.setNome("Administrador");
-        admin.setTipo(TipoUsuario.ADMINISTRADOR);
-        admin.setSenha("admin");
-        admin = usuarioRepository.save(admin);
+        Usuario garcom = novoUsuario("João Limão", TipoUsuario.GARCOM, "joao@limao.com", "1234");
+        Usuario admin = novoUsuario("Administrador", TipoUsuario.ADMINISTRADOR, "admin@mybar.com", "admin");
 
         System.out.println(">>> Garçom de teste: código " + garcom.getId() + ", senha 1234");
         System.out.println(">>> Administrador de teste: código " + admin.getId() + ", senha admin");
+    }
+
+    private void criarAtendente() {
+        boolean existe = usuarioRepository.findAll().stream()
+                .anyMatch(u -> u.getTipo() == TipoUsuario.ATENDENTE_BALCAO);
+        if (existe) {
+            return;
+        }
+        Usuario atendente = novoUsuario("Atendente de Balcão", TipoUsuario.ATENDENTE_BALCAO,
+                "balcao@mybar.com", "balcao");
+        System.out.println(">>> Atendente de balcão de teste: código " + atendente.getId() + ", senha balcao");
+    }
+
+    private Usuario novoUsuario(String nome, TipoUsuario tipo, String email, String senha) {
+        Usuario usuario = new Usuario();
+        usuario.setNome(nome);
+        usuario.setTipo(tipo);
+        usuario.setEmail(email);
+        usuario.setSenha(senha);
+        return usuarioRepository.save(usuario);
     }
 
     private void criarTiposEItens() {
@@ -111,19 +122,4 @@ public class DadosDeTeste implements CommandLineRunner {
         item.setTipo(tipo);
         itemCardapioRepository.save(item);
     }
-
-    private void criarAtendente() {
-        boolean existe = usuarioRepository.findAll().stream()
-                .anyMatch(u -> u.getTipo() == TipoUsuario.ATENDENTE_BALCAO);
-        if (existe) {
-            return;
-        }
-        Usuario atendente = new Usuario();
-        atendente.setNome("Atendente de Balcão");
-        atendente.setTipo(TipoUsuario.ATENDENTE_BALCAO);
-        atendente.setSenha("balcao");
-        atendente = usuarioRepository.save(atendente);
-        System.out.println(">>> Atendente de balcão de teste: código " + atendente.getId() + ", senha balcao");
-    }
-
 }
