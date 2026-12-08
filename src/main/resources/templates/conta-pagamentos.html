@@ -47,7 +47,7 @@
             <label>Forma*
                 <select name="forma" required>
                     <option value="">Selecione</option>
-                    <option th:each="f : ${formas}" th:value="${f}" th:text="${f}"></option>
+                    <option th:each="f : ${formas}" th:value="${f}" th:text="${f.descricao}"></option>
                 </select>
             </label>
             <label>Valor*
@@ -75,7 +75,7 @@
             </thead>
             <tbody>
                 <tr th:each="p : ${conta.pagamentos}">
-                    <td th:text="${p.forma}"></td>
+                    <td th:text="${p.forma.descricao}"></td>
                     <td th:text="${'R$ ' + p.valor}"></td>
                     <td>
                         <form class="inline" th:if="${conta.aberta}" method="post"

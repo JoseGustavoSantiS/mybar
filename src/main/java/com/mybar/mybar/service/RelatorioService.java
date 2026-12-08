@@ -4,7 +4,9 @@ import com.mybar.mybar.model.Conta;
 import com.mybar.mybar.model.FormaPagamento;
 import com.mybar.mybar.model.ItemConta;
 import com.mybar.mybar.model.Pagamento;
+import com.mybar.mybar.model.TipoItem;
 import com.mybar.mybar.repository.ContaRepository;
+import com.mybar.mybar.repository.TipoItemRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +22,12 @@ import java.util.TreeMap;
 public class RelatorioService {
 
     private final ContaRepository contaRepository;
+    private final TipoItemRepository tipoItemRepository;
 
-    public RelatorioService(ContaRepository contaRepository) {
+    public RelatorioService(ContaRepository contaRepository,
+                            TipoItemRepository tipoItemRepository) {
         this.contaRepository = contaRepository;
+        this.tipoItemRepository = tipoItemRepository;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +47,14 @@ public class RelatorioService {
         BigDecimal entradas = BigDecimal.ZERO;
         BigDecimal gorjetas = BigDecimal.ZERO;
 
+        // todos os tipos cadastrados aparecem, mesmo sem venda no período
         Map<String, BigDecimal> porTipo = new TreeMap<>();
+        for (TipoItem tipo : tipoItemRepository.findAll()) {
+            if (tipo.getDescricao() != null) {
+                porTipo.put(tipo.getDescricao(), BigDecimal.ZERO);
+            }
+        }
+
         Map<FormaPagamento, BigDecimal> porForma = new EnumMap<>(FormaPagamento.class);
         for (FormaPagamento forma : FormaPagamento.values()) {
             porForma.put(forma, BigDecimal.ZERO);
