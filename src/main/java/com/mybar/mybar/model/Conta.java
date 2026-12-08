@@ -2,7 +2,6 @@ package com.mybar.mybar.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
