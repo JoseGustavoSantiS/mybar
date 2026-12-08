@@ -36,7 +36,7 @@ public class DadosDeTeste implements CommandLineRunner {
     @Override
     public void run(String... args) {
         criarUsuarios();
-        criarTiposEItens();
+        criarTiposDeItens();
         criarConfiguracao();
         criarAtendente();
     }
@@ -46,11 +46,11 @@ public class DadosDeTeste implements CommandLineRunner {
             return;
         }
 
-        Usuario garcom = novoUsuario("João Limão", TipoUsuario.GARCOM, "joao@limao.com", "1234");
-        Usuario admin = novoUsuario("Administrador", TipoUsuario.ADMINISTRADOR, "admin@mybar.com", "admin");
+        Usuario garcom = novoUsuario(10L, "João Limão", TipoUsuario.GARCOM, "joao@limao.com", "1234");
+        Usuario admin = novoUsuario(1L, "Administrador", TipoUsuario.ADMINISTRADOR, "admin@mybar.com", "9999");
 
-        System.out.println(">>> Garçom de teste: código " + garcom.getId() + ", senha 1234");
-        System.out.println(">>> Administrador de teste: código " + admin.getId() + ", senha admin");
+        System.out.println(">>> Garçom de teste: código " + formatarCodigo(garcom.getId()));
+        System.out.println(">>> Administrador de teste: código " + formatarCodigo(admin.getId()));
     }
 
     private void criarAtendente() {
@@ -59,13 +59,20 @@ public class DadosDeTeste implements CommandLineRunner {
         if (existe) {
             return;
         }
-        Usuario atendente = novoUsuario("Atendente de Balcão", TipoUsuario.ATENDENTE_BALCAO,
-                "balcao@mybar.com", "balcao");
-        System.out.println(">>> Atendente de balcão de teste: código " + atendente.getId() + ", senha balcao");
+        Usuario atendente = novoUsuario(2L, "Atendente de Balcão", TipoUsuario.ATENDENTE_BALCAO,
+                "balcao@mybar.com", "2222");
+        System.out.println(">>> Atendente de balcão de teste: código " + formatarCodigo(atendente.getId()));
     }
 
-    private Usuario novoUsuario(String nome, TipoUsuario tipo, String email, String senha) {
+    private Usuario novoUsuario(Long codigo, String nome, TipoUsuario tipo, String email, String senha) {
+        if (codigo < 1 || codigo > 9999) {
+            throw new IllegalArgumentException("Código deve ter 4 dígitos (0001 a 9999)");
+        }
+        if (usuarioRepository.existsById(codigo)) {
+            throw new IllegalStateException("Já existe usuário com o código " + formatarCodigo(codigo));
+        }
         Usuario usuario = new Usuario();
+        usuario.setId(codigo);
         usuario.setNome(nome);
         usuario.setTipo(tipo);
         usuario.setEmail(email);
@@ -73,28 +80,61 @@ public class DadosDeTeste implements CommandLineRunner {
         return usuarioRepository.save(usuario);
     }
 
-    private void criarTiposEItens() {
+    // Exibe o código com zeros à esquerda, como no protótipo (ex.: 10 -> 0010)
+    private String formatarCodigo(Long codigo) {
+        return String.format("%04d", codigo);
+    }
+
+    private void criarTiposDeItens() {
         if (tipoItemRepository.count() > 0) {
             return;
         }
 
-        TipoItem bebida = salvarTipo("Bebida", "10", false);
-        TipoItem comida = salvarTipo("Comida", "15", true);
+        // Categorias de Produtos
+        TipoItem bebida = salvarTipo(1L, "Bebida", "10", false);
+        TipoItem comida = salvarTipo(2L, "Comida", "20", true);
+        TipoItem sobremesa = salvarTipo(3L, "Sobremesa", "30", true);
+
 
         if (itemCardapioRepository.count() == 0) {
-            salvarItem("Coca-cola 290ml", "8.00", bebida);
-            salvarItem("Filé com fritas", "60.00", comida);
-            salvarItem("Red Bull", "16.00", bebida);
+            // Bebidas (1001 a 1004)
+            salvarItem(1001L, "Coca-cola 290ml", "8.00", bebida);
+            salvarItem(1002L, "Red Bull", "16.00", bebida);
+            salvarItem(1003L, "Suco de laranja 300ml", "9.00", bebida);
+            salvarItem(1004L, "Cerveja long neck", "12.00", bebida);
+
+            // Comidas (2001 a 2003)
+            salvarItem(2001L, "Filé com fritas", "60.00", comida);
+            salvarItem(2002L, "Frango à parmegiana", "45.00", comida);
+            salvarItem(2003L, "Porção de batata frita", "25.00", comida);
+
+            // Sobremesas (3001 a 3003)
+            salvarItem(3001L, "Pudim de leite", "15.00", sobremesa);
+            salvarItem(3002L, "Petit gâteau", "22.00", sobremesa);
+            salvarItem(3003L, "Sorvete de flocos", "14.00", sobremesa);
+
         } else {
             // itens criados antes de existir o tipo
             for (ItemCardapio item : itemCardapioRepository.findAll()) {
                 if (item.getTipo() == null) {
-                    boolean ehComida = item.getDescricao().toLowerCase().contains("filé");
-                    item.setTipo(ehComida ? comida : bebida);
+                    item.setTipo(identificarTipoLegado(item.getDescricao(), bebida, comida, sobremesa));
                     itemCardapioRepository.save(item);
                 }
             }
         }
+    }
+
+    // Usado só para itens antigos sem tipo, para escolher a categoria pela descrição
+    private TipoItem identificarTipoLegado(String descricao, TipoItem bebida,
+                                           TipoItem comida, TipoItem sobremesa) {
+        String texto = descricao.toLowerCase();
+        if (texto.contains("pudim") || texto.contains("sorvete") || texto.contains("petit")) {
+            return sobremesa;
+        }
+        if (texto.contains("filé") || texto.contains("frango") || texto.contains("batata")) {
+            return comida;
+        }
+        return bebida;
     }
 
     private void criarConfiguracao() {
@@ -107,19 +147,24 @@ public class DadosDeTeste implements CommandLineRunner {
         configuracaoRepository.save(config);
     }
 
-    private TipoItem salvarTipo(String descricao, String gorjeta, boolean cozinha) {
+   private TipoItem salvarTipo(Long id, String descricao, String gorjeta, boolean cozinha) {
         TipoItem tipo = new TipoItem();
+        tipo.setId(id);
         tipo.setDescricao(descricao);
         tipo.setGorjeta(new BigDecimal(gorjeta));
-        tipo.setCozinha(cozinha);
+         tipo.setCozinha(cozinha);
         return tipoItemRepository.save(tipo);
-    }
+}
 
-    private void salvarItem(String descricao, String valor, TipoItem tipo) {
+
+    private void salvarItem(Long id, String descricao, String valor, TipoItem tipo) {
         ItemCardapio item = new ItemCardapio();
+        item.setId(id);
         item.setDescricao(descricao);
         item.setValorUnitario(new BigDecimal(valor));
         item.setTipo(tipo);
         itemCardapioRepository.save(item);
-    }
+}
+
+
 }
